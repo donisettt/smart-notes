@@ -66,18 +66,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _usernameController,
                     decoration: InputDecoration(
-                      labelText: 'Username',
-                      prefixIcon: const Icon(Icons.person),
+                      labelText: 'Email',
+                      prefixIcon: const Icon(Icons.email),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter username';
+                        return 'Please enter email';
                       }
-                      if (value.length < 3) {
-                        return 'Username must be at least 3 characters';
+                      if (!value.contains('@')) {
+                        return 'Please enter valid email';
                       }
                       return null;
                     },
@@ -196,12 +196,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (_isLogin) {
       success = await authController.login(username, password);
-      message = success ? 'Login successful' : 'Invalid username or password';
+      message = success ? 'Login successful' : 'Invalid email or password';
     } else {
       success = await authController.register(username, password);
       message = success
           ? 'Registration successful! Please login'
-          : 'Username already exists';
+          : 'Email already exists';
     }
 
     setState(() {

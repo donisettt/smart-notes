@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'controllers/note_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'views/screens/home_screen.dart';
-import 'views/screens/login_screen.dart';
+import 'firebase/auth_page.dart';
+import 'firebase/notif_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   runApp(const MyApp());
 }
 
@@ -35,7 +43,7 @@ class MyApp extends StatelessWidget {
               builder: (context, authController, child) {
                 return authController.isLoggedIn
                     ? const HomeScreen()
-                    : const LoginScreen();
+                    : const AuthPage();
               },
             ),
           );

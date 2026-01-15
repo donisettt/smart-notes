@@ -1,73 +1,86 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../services/database_service.dart';
-import '../utils/constants.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../firebase/firestore_service.dart';
 
 class AuthController extends ChangeNotifier {
   bool _isLoggedIn = false;
   String _username = '';
+  String _userId = '';
 
   bool get isLoggedIn => _isLoggedIn;
   String get username => _username;
+  String get userId => _userId;
 
   AuthController() {
     _checkLoginStatus();
+    // Listen to Firebase auth state changes
+    FirebaseAuth.instance.authStateChanges().listen((User? user) {
+      if (user != null) {
+        _isLoggedIn = true;
+        _userId = user.uid;
+        _username = user.email ?? '';
+        notifyListeners();
+      } else {
+        _isLoggedIn = false;
+        _userId = '';
+        _username = '';
+        notifyListeners();
+      }
+    });
   }
 
   Future<void> _checkLoginStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    _isLoggedIn = prefs.getBool(AppConstants.keyIsLoggedIn) ?? false;
-    _username = prefs.getString(AppConstants.keyUsername) ?? '';
-    notifyListeners();
-  }
-
-  Future<bool> login(String username, String password) async {
-    // Validate credentials from database
-    final user = await DatabaseService.instance.getUserByCredentials(
-      username,
-      password,
-    );
-
+    final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       _isLoggedIn = true;
-      _username = username;
-
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(AppConstants.keyIsLoggedIn, true);
-      await prefs.setString(AppConstants.keyUsername, username);
-
+      _userId = user.uid;
+      _username = user.email ?? '';
       notifyListeners();
-      return true;
     }
-    return false;
   }
 
-  Future<bool> register(String username, String password) async {
-    // Check if user already exists
-    final existingUser = await DatabaseService.instance.getUserByUsername(
-      username,
-    );
+  Future<bool> login(String email, String password) async {
+    try {
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
 
-    if (existingUser != null) {
-      return false; // User already exists
+      if (credential.user != null) {
+        // Update user info in Firestore
+        await FirestoreService.instance.upsertUser(
+          uid: credential.user!.uid,
+          email: credential.user!.email,
+        );
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
     }
+  }
 
-    // Create new user
-    final success = await DatabaseService.instance.createUser(
-      username,
-      password,
-    );
-    return success;
+  Future<bool> register(String email, String password) async {
+    try {
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(email: email, password: password);
+
+      if (credential.user != null) {
+        // Create user document in Firestore
+        await FirestoreService.instance.upsertUser(
+          uid: credential.user!.uid,
+          email: credential.user!.email,
+        );
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
   }
 
   Future<void> logout() async {
-    _isLoggedIn = false;
-    _username = '';
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(AppConstants.keyIsLoggedIn, false);
-    await prefs.remove(AppConstants.keyUsername);
-
-    notifyListeners();
+    await FirebaseAuth.instance.signOut();
+    // State akan otomatis update melalui authStateChanges listener
   }
 }
