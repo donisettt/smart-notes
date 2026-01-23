@@ -263,19 +263,9 @@ dependencies:
 
 ---
 
-## Developer
-
-**Nama:** Doni Setiawan Wahyono  
-**NIM:** 23552011146  
-**Email:** 23552011146@sttbandung.ac.id  
-**Program Studi:** Teknik Informatika  
-**Fakultas:** Fakultas Industri Kreatif
-
----
-
 ## Lisensi
 
-Project ini dibuat untuk keperluan akademik.
+Project ini dibuat untuk keperluan akademik mata kuliah Pemrograman Mobile 2
 
 ---
 
